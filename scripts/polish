@@ -13,7 +13,13 @@ POLISH_CWD="$PWD" timeout "${POLISH_TIMEOUT:-600}" "$CRUSH_RUN" run -L "$FACET_D
     --max-steps "${POLISH_MAX_STEPS:-4000000000}" \
     "$HERE/src/main.crush" -- "$@" < /dev/null 2> "$ERR"
 rc=$?
-grep -v '^\[steps=' "$ERR" > "$ERR.f" || true
+# Drop the step counter and compiler notes (`[note] ...` plus the indented
+# `hint:` lines under it, e.g. crush 0.13's N-VIS01 for a module without `pub`):
+# they are advice, not a failure, and must not turn exit 1 into 70.
+awk '/^\[steps=/ { next }
+     /^\[note\] / { note = 1; next }
+     note && /^  / { next }
+     { note = 0; print }' "$ERR" > "$ERR.f" || true
 mv "$ERR.f" "$ERR"
 if [ -s "$ERR" ]; then
     cat "$ERR" >&2
