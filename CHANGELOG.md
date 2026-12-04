@@ -2,7 +2,20 @@
 
 All notable changes to polish. Format: [Keep a Changelog](https://keepachangelog.com/).
 
-## [Unreleased]
+## [0.1.1] - 2026-12-04
+
+### Fixed
+- `capsule.toml` declared facet as `path = "../facet"`, so polish could not be built from a clone
+  or installed from the capsules registry. It now depends on facet from git, tag `v0.3.1` (which
+  has the required-positional fix polish relies on). `scripts/polish` and `scripts/build.sh` still
+  take `FACET_DIR` for a local facet checkout.
+- `scripts/polish` turned every finding (exit 1) into an internal error (exit 70) under crush 0.13,
+  which prints compiler notes such as N-VIS01 to stderr. It now ignores `[note]` lines and their
+  `hint:` lines when deciding whether the VM failed; a real VM failure still exits 70.
+  `tests/cli.sh`: 43 ok (was 33 ok, 10 failed).
+
+## [0.1.0] - 2026-12-03
+
 
 ### Added
 - `capsule.toml`: polish as a crush-pkg package (entry `src/main.crush`, dependency facet at `../facet`,

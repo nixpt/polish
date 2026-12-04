@@ -59,7 +59,7 @@ t "no files" 2 "$P" fmt
 t "bad message format" 2 "$P" lint --message-format xml "$T/clean.crush"
 t "--check and --stdout" 2 "$P" fmt --check --stdout "$T/clean.crush"
 t "version" 0 "$P" --version
-has "version text" "polish 0.1.0"
+has "version text" "polish 0.1.1"
 t "help" 0 "$P" --help
 t "relative path from other cwd" 0 bash -c "cd '$T' && '$P' fmt --check clean.crush"
 t "dotdot path" 0 bash -c "mkdir -p '$T/d' && cd '$T/d' && '$P' fmt --check ../clean.crush"

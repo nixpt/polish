@@ -125,7 +125,7 @@ fn main() {
     let fmt = { name: "fmt", help: "format files (rewrites in place)", flags: [{ long: "--check", help: "do not write; exit 1 and report files that would change" }, { long: "--stdout", help: "print the formatted file instead of writing it" }], options: [mfopt], positionals: [files] }
     let lint = { name: "lint", help: "token-level lints", options: [mfopt], positionals: [files] }
     let check = { name: "check", help: "fmt --check plus lint", options: [mfopt], positionals: [files] }
-    let spec = { name: "polish", version: "0.1.0", about: "A formatter and linter for Crush, written in Crush.", subcommands: [fmt, lint, check] }
+    let spec = { name: "polish", version: "0.1.1", about: "A formatter and linter for Crush, written in Crush.", subcommands: [fmt, lint, check] }
     let status = 0
     let handlers = { fmt: |args| => polish_cmd_fmt(spec, args), lint: |args| => polish_cmd_lint(spec, args), check: |args| => polish_cmd_check(spec, args) }
     status = facet_run(spec, handlers)
