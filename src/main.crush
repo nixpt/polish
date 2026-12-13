@@ -1,4 +1,5 @@
 import facet { facet_run, facet_fail }
+import diff { diff_unified }
 import fmt { polish_format }
 import lexer { polish_lex }
 import lint { __polish_clen, __polish_finding, polish_lint }
@@ -50,8 +51,15 @@ fn polish_lex_diag(r) {
     return __polish_finding(r.code, "error", r.err_line, r.err_col, r.err_msg, "the file is left unchanged")
 }
 
-// mode: "fmt" (rewrite), "fmt-check", "stdout", "lint", "check"
-fn polish_run(files, mode, mf) {
+// header name for a diff: strip a leading / so absolute paths read a/abs/path
+fn polish_diff_name(prefix, file) {
+    let f = file
+    if str.char_at(f, 0) == "/" { f = str.substring(f, 1, len(f)) }
+    return prefix + "/" + f
+}
+
+// mode: "fmt" (rewrite), "fmt-check", "stdout", "lint", "check", "diff"
+fn polish_run(files, mode, mf, want_diff) {
     let status = 0
     for f in files {
         let rd = polish_read(f, mf)
@@ -86,6 +94,10 @@ fn polish_run(files, mode, mf) {
         } else {
             if r.text != src {
                 polish_emit(f, __polish_finding("P-UNFORMATTED", "error", 1, 1, "file would be reformatted", "run `polish fmt`"), mf)
+                if want_diff {
+                    let patch = diff_unified(src, r.text, polish_diff_name("a", f), polish_diff_name("b", f))
+                    if patch != "" { print(patch[0:__polish_clen(patch) - 1]) }
+                }
                 status = 1
             }
             if mode == "check" {
@@ -103,29 +115,33 @@ fn polish_run(files, mode, mf) {
 fn polish_cmd_fmt(spec, args) {
     let mode = "fmt"
     if __polish_flag(args.check) { mode = "fmt-check" }
+    if __polish_flag(args.diff) {
+        if __polish_flag(args.stdout) { facet_fail(spec, "--diff and --stdout cannot be combined") }
+        mode = "diff"
+    }
     if __polish_flag(args.stdout) {
         if __polish_flag(args.check) { facet_fail(spec, "--check and --stdout cannot be combined") }
         if len(args.files) != 1 { facet_fail(spec, "--stdout takes exactly one file") }
         mode = "stdout"
     }
-    return polish_run(args.files, mode, args.message_format)
+    return polish_run(args.files, mode, args.message_format, __polish_flag(args.diff))
 }
 
 fn polish_cmd_lint(spec, args) {
-    return polish_run(args.files, "lint", args.message_format)
+    return polish_run(args.files, "lint", args.message_format, false)
 }
 
 fn polish_cmd_check(spec, args) {
-    return polish_run(args.files, "check", args.message_format)
+    return polish_run(args.files, "check", args.message_format, __polish_flag(args.diff))
 }
 
 fn main() {
     let mfopt = { long: "--message-format", type: "str", default: "text", choices: ["text", "json"], help: "diagnostic format" }
     let files = { name: "files", repeat: true, required: true, help: "Crush source files" }
-    let fmt = { name: "fmt", help: "format files (rewrites in place)", flags: [{ long: "--check", help: "do not write; exit 1 and report files that would change" }, { long: "--stdout", help: "print the formatted file instead of writing it" }], options: [mfopt], positionals: [files] }
+    let fmt = { name: "fmt", help: "format files (rewrites in place)", flags: [{ long: "--check", help: "do not write; exit 1 and report files that would change" }, { long: "--stdout", help: "print the formatted file instead of writing it" }, { long: "--diff", help: "print a unified diff instead of writing; implies --check" }], options: [mfopt], positionals: [files] }
     let lint = { name: "lint", help: "token-level lints", options: [mfopt], positionals: [files] }
-    let check = { name: "check", help: "fmt --check plus lint", options: [mfopt], positionals: [files] }
-    let spec = { name: "polish", version: "0.1.1", about: "A formatter and linter for Crush, written in Crush.", subcommands: [fmt, lint, check] }
+    let check = { name: "check", help: "fmt --check plus lint", flags: [{ long: "--diff", help: "also print a unified diff of what fmt would change" }], options: [mfopt], positionals: [files] }
+    let spec = { name: "polish", version: "0.2.0", about: "A formatter and linter for Crush, written in Crush.", subcommands: [fmt, lint, check] }
     let status = 0
     let handlers = { fmt: |args| => polish_cmd_fmt(spec, args), lint: |args| => polish_cmd_lint(spec, args), check: |args| => polish_cmd_check(spec, args) }
     status = facet_run(spec, handlers)

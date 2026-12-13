@@ -13,13 +13,16 @@ scripts/build.sh                                  # compile check + record the f
 scripts/polish fmt FILE...                        # rewrite files in place
 scripts/polish fmt --check FILE...                # exit 1, list files that would change (CI)
 scripts/polish fmt --stdout FILE                  # print the formatted file
+scripts/polish fmt --diff FILE...                 # print a unified diff; implies --check, never writes
 scripts/polish lint FILE...                       # token lints
 scripts/polish check FILE...                      # fmt --check + lint
     --message-format text|json                    # json = crush-diagnostics records, one per line
 ```
 
-Nothing is concatenated. `src/main.crush` imports `fmt`, `lexer` and `lint`, which resolve
-from `src/` (an importer's own directory comes first), and `import facet { facet_run, facet_fail }`.
+Nothing is concatenated. `src/main.crush` imports `fmt`, `lexer`, `lint` and `diff`
+(`diff_unified` for `--diff`), which resolve from `src/` (an importer's own directory comes
+first), `import facet { facet_run, facet_fail }` comes from the facet checkout, and `diff`
+from the diff-crush checkout.
 `__polish_*` helpers import like any other name. `FACET_DIR` (the directory holding
 `facet.crush`, default `../facet`) picks the facet checkout;
 `scripts/polish` runs `src/main.crush` with `crush-run run -L <facet dir> --fs --fs-root / --env`
@@ -69,6 +72,8 @@ A file that does not lex, or whose brackets do not balance, is reported
 | `P-BLANK-LINES` | error | more than one blank line in a row |
 | `P-FINAL-NEWLINE` | error | missing or extra final newline |
 | `P-UNFORMATTED` | error | `polish fmt` would change the file (`fmt --check`, `check`) |
+| `P-TODO` | warning | TODO / FIXME / XXX / HACK marker in a comment |
+| `P-UNUSED-LET` | warning | `let` binding never referenced again in the file |
 | `P-LEX`, `P-BRACKET`, `P-IO` | error | file does not lex / brackets unbalanced / cannot be read |
 
 ## Exit status

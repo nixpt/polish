@@ -99,5 +99,68 @@ fn polish_lint(src, lx) {
     } else if last_nonblank < nl {
         found.push(__polish_finding("P-FINAL-NEWLINE", "error", last_nonblank + 1, 1, "extra blank line(s) at end of file", "polish fmt leaves exactly one final newline"))
     }
-    return found
+
+    // TODO-style markers in comments
+    let ti = 0
+    while ti < len(lx.toks) {
+        let tok = lx.toks[ti]
+        if tok.k == "cm" {
+            if str.index_of(tok.t, "TODO") >= 0 || str.index_of(tok.t, "FIXME") >= 0 || str.index_of(tok.t, "XXX") >= 0 || str.index_of(tok.t, "HACK") >= 0 {
+                found.push(__polish_finding("P-TODO", "warning", tok.line, tok.col, "TODO marker in a comment", "resolve it or file a ticket"))
+            }
+        }
+        ti = ti + 1
+    }
+
+    // `let` bound but never referenced again (heuristic, whole file)
+    ti = 0
+    while ti < len(lx.toks) {
+        let tok = lx.toks[ti]
+        if tok.k == "kw" {
+            if tok.c == "let" {
+                if ti + 1 < len(lx.toks) {
+                    let nt = lx.toks[ti + 1]
+                    if nt.k == "id" {
+                        if str.char_at(nt.t, 0) != "_" {
+                            let used = false
+                            let tj = ti + 2
+                            while tj < len(lx.toks) {
+                                let later = lx.toks[tj]
+                                if later.k == "id" {
+                                    if later.t == nt.t {
+                                        used = true
+                                        break
+                                    }
+                                }
+                                tj = tj + 1
+                            }
+                            if !used {
+                                found.push(__polish_finding("P-UNUSED-LET", "warning", tok.line, tok.col, "`" + nt.t + "` is bound but never used", "remove it or use it"))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        ti = ti + 1
+    }
+
+    // source order: stable insertion sort by (line, col)
+    let out = []
+    for d in found {
+        out.push(d)
+        let j = len(out) - 1
+        while j > 0 {
+            let prev = out[j - 1]
+            let cur = out[j]
+            if prev.line > cur.line || (prev.line == cur.line && prev.col > cur.col) {
+                out[j - 1] = cur
+                out[j] = prev
+                j = j - 1
+            } else {
+                break
+            }
+        }
+    }
+    return out
 }

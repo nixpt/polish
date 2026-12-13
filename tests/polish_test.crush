@@ -152,17 +152,23 @@ fn main() {
     fails = fails + check("fmt reports unclosed", fmt_("f(\n") == "ERR unclosed `(`@1:2")
 
     // ---- lints ----
-    fails = fails + check("lint clean", codes("let x = 1\n") == "")
-    fails = fails + check("lint trailing ws", codes("let x = 1  \n") == "P-TRAILING-WS@1:10")
-    fails = fails + check("lint trailing ws ignored in string", codes("let s = \"a  \n b\"\n") == "")
+    fails = fails + check("lint clean", codes("let x = 1\nprint(x)\n") == "")
+    fails = fails + check("lint trailing ws", codes("let x = 1  \nprint(x)\n") == "P-TRAILING-WS@1:10")
+    fails = fails + check("lint trailing ws ignored in string", codes("let s = \"a  \n b\"\nprint(s)\n") == "")
     fails = fails + check("lint tab", codes("fn f() {\n\tx\n}\n") == "P-TAB@2:1")
-    fails = fails + check("lint tab inside string ignored", codes("let s = \"a\n\tb\"\n") == "")
-    fails = fails + check("lint line len", codes("let x = \"" + str.repeat("a", 100) + "\"\n") == "P-LINE-LEN@1:101")
-    fails = fails + check("lint line len exact 100 ok", codes("let x = \"" + str.repeat("a", 90) + "\"\n") == "")
+    fails = fails + check("lint tab inside string ignored", codes("let s = \"a\n\tb\"\nprint(s)\n") == "")
+    fails = fails + check("lint line len", codes("let x = \"" + str.repeat("a", 100) + "\"\nprint(x)\n") == "P-LINE-LEN@1:101")
+    fails = fails + check("lint line len exact 100 ok", codes("let x = \"" + str.repeat("a", 90) + "\"\nprint(x)\n") == "")
     fails = fails + check("lint blank lines", codes("a\n\n\nb\n") == "P-BLANK-LINES@3:1")
-    fails = fails + check("lint blank lines in string ignored", codes("let s = \"a\n\n\nb\"\n") == "")
-    fails = fails + check("lint missing final newline", codes("let x = 1") == "P-FINAL-NEWLINE@1:10")
-    fails = fails + check("lint extra final newline", codes("let x = 1\n\n") == "P-FINAL-NEWLINE@2:1")
+    fails = fails + check("lint blank lines in string ignored", codes("let s = \"a\n\n\nb\"\nprint(s)\n") == "")
+    fails = fails + check("lint missing final newline", codes("let x = 1") == "P-UNUSED-LET@1:1 P-FINAL-NEWLINE@1:10")
+    fails = fails + check("lint extra final newline", codes("let x = 1\n\n") == "P-UNUSED-LET@1:1 P-FINAL-NEWLINE@2:1")
+
+    // ---- lints added with the diff/tools upgrade ----
+    fails = fails + check("lint TODO marker", codes("// TODO: fix\nlet x = 1\nprint(x)\n") == "P-TODO@1:1")
+    fails = fails + check("lint unused let", codes("let x = 1\n") == "P-UNUSED-LET@1:1")
+    fails = fails + check("lint unused let underscore skipped", codes("let _ = 1\n") == "")
+    fails = fails + check("lint reassigned let counts as used", codes("let x = 1\nx = 2\n") == "")
     fails = fails + check("lint empty file", codes("") == "")
     fails = fails + check("lint severities", polish_lint("let x = \"" + str.repeat("a", 100) + "\"  \n", polish_lex("let x = 1"))[0].level == "warning")
 

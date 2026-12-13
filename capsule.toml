@@ -1,6 +1,6 @@
 [capsule]
 name = "polish"
-version = "0.1.1"
+version = "0.2.0"
 description = "Formatter and linter for Crush, written in Crush"
 entry = "src/main.crush"
 language = "crush"
@@ -14,3 +14,8 @@ required = ["env.get", "fs.exists", "fs.read", "fs.write"]
 name = "facet"
 git = "https://github.com/nixpt/facet"
 tag = "v0.3.1"
+
+[[dependencies]]
+name = "diff"
+git = "https://github.com/nixpt/diff-crush"
+tag = "v0.1.0"
