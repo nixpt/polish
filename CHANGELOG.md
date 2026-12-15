@@ -2,6 +2,12 @@
 
 All notable changes to polish. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.2.1] - 2026-12-15
+
+### Fixed
+- `capsule.toml` `[capabilities] required` now lists every host power polish uses, ambient
+  ones included: `io.print`, `sys.args` and `sys.exit` were missing. No code change.
+
 ## [0.2.0] - 2026-12-13
 
 ### Added
