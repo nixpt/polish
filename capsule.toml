@@ -1,6 +1,6 @@
 [capsule]
 name = "polish"
-version = "0.2.0"
+version = "0.2.1"
 description = "Formatter and linter for Crush, written in Crush"
 entry = "src/main.crush"
 language = "crush"
@@ -8,7 +8,7 @@ category = "dev-tool"
 platforms = ["linux", "macos"]
 
 [capabilities]
-required = ["env.get", "fs.exists", "fs.read", "fs.write"]
+required = ["env.get", "fs.exists", "fs.read", "fs.write", "io.print", "sys.args", "sys.exit"]
 
 [[dependencies]]
 name = "facet"
