@@ -36,6 +36,15 @@ t "fmt --stdout two files" 2 "$P" fmt --stdout "$T/clean.crush" "$T/messy.crush"
 t "fmt in place" 0 "$P" fmt "$T/messy.crush"
 t "in place result" 0 cmp -s "$T/messy.crush" <(printf 'fn main(){\n    let x = 1\n}\n')
 t "fmt --check after fmt" 0 "$P" fmt --check "$T/messy.crush"
+printf 'fn main(){\n\tlet x=1  \n}' > "$T/messy2.crush"
+t "fmt --diff messy" 1 "$P" fmt --diff "$T/messy2.crush"
+has "diff header" "--- a/"
+has "diff added line" "+    let x = 1"
+t "fmt --diff leaves file" 0 grep -q "$(printf '\t')" "$T/messy2.crush"
+t "fmt --diff clean" 0 "$P" fmt --diff "$T/clean.crush"
+t "fmt --diff and --stdout" 2 "$P" fmt --diff --stdout "$T/clean.crush"
+t "check --diff" 1 "$P" check --diff "$T/messy2.crush"
+has "check --diff has diff" "+    let x = 1"
 t "fmt broken file" 1 "$P" fmt "$T/broken.crush"
 has "lex error position" "broken.crush:1:9: error[P-LEX]: unterminated string"
 t "broken left unchanged" 0 cmp -s "$T/broken.crush" <(printf 'let s = "oops\n')
@@ -59,7 +68,7 @@ t "no files" 2 "$P" fmt
 t "bad message format" 2 "$P" lint --message-format xml "$T/clean.crush"
 t "--check and --stdout" 2 "$P" fmt --check --stdout "$T/clean.crush"
 t "version" 0 "$P" --version
-has "version text" "polish 0.1.1"
+has "version text" "polish 0.2.0"
 t "help" 0 "$P" --help
 t "relative path from other cwd" 0 bash -c "cd '$T' && '$P' fmt --check clean.crush"
 t "dotdot path" 0 bash -c "mkdir -p '$T/d' && cd '$T/d' && '$P' fmt --check ../clean.crush"

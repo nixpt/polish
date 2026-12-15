@@ -2,6 +2,21 @@
 
 All notable changes to polish. Format: [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.2.0] - 2026-12-13
+
+### Added
+- `polish fmt --diff` and `polish check --diff`: print a unified diff of what the formatter
+  would change instead of writing it (fmt implies `--check`; the file is never touched).
+  The diff comes from the `diff` capsule (`diff_unified`), now a declared dependency.
+- Two new token lints (warnings): `P-TODO` for TODO/FIXME/XXX/HACK markers in comments, and
+  `P-UNUSED-LET` for a `let` binding that is never referenced again in the file.
+- Lint findings are now emitted in source order (stable sort by line, column).
+
+### Changed
+- `scripts/build.sh` records the diff checkout in `build/diff.dir` next to `build/facet.dir`
+  (`DIFF_DIR`, default `../crush-workspace/diff-crush/src`), and `scripts/polish` passes both
+  `-L` directories.
+
 ## [0.1.1] - 2026-12-04
 
 ### Fixed

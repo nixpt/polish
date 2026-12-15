@@ -56,6 +56,8 @@ Anything outside these rules is left as written.
 | `P-BLANK-LINES` | more than one blank line in a row |
 | `P-FINAL-NEWLINE` | missing / extra final newline |
 | `P-UNFORMATTED` | `polish fmt` would change the file (`polish check`) |
+| `P-TODO` | TODO/FIXME/XXX/HACK marker in a comment |
+| `P-UNUSED-LET` | `let` binding never referenced again (heuristic, file-wide) |
 
 AST-level lints (unused or shadowed variables, unreachable code, `== null` on an
 optional) come after v0.1, once the light structure pass exists.
@@ -67,13 +69,14 @@ polish/
   lexer.crush      tokens with kind, text, line, col (comments, newlines, lang-block bodies as raw tokens)
   fmt.crush        token stream → formatted text
   lint.crush       token lints → diagnostic records
-  main.crush       CLI on facet: polish fmt [--check] FILE…, polish lint FILE…, polish check FILE…
+  main.crush       CLI on facet: polish fmt [--check|--stdout|--diff] FILE…, polish lint FILE…,
+                   polish check [--diff] FILE…
   tests/           lexer/fmt/lint checks; fmt golden files (tests/fmt/*.in.crush → *.out.crush)
   scripts/corpus.sh  format crush-ast's .crush corpus and prove CASM equality + idempotency
 ```
 
-polish's own files share `__polish_*` helpers, so `scripts/build.sh` concatenates them;
-facet is `import`ed (`crush-run run -L <facet dir>`).
+polish's own files share `__polish_*` helpers and are `import`ed as modules;
+facet and diff are `import`ed (`crush-run run -L <facet dir> -L <diff dir>`).
 
 ## CLI
 
@@ -81,8 +84,10 @@ facet is `import`ed (`crush-run run -L <facet dir>`).
 polish fmt FILE…            rewrite files in place
 polish fmt --check FILE…    exit 1 and list files that would change (CI)
 polish fmt --stdout FILE    print the formatted file
+polish fmt --diff FILE…    print a unified diff; implies --check, never writes
 polish lint FILE…           token lints; exit 1 on any error-level finding
 polish check FILE…          fmt --check + lint
+  --diff                    also print the formatter's unified diff
   --message-format text|json
 ```
 

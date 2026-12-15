@@ -5,11 +5,12 @@ set -uo pipefail
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 [ -f "$HERE/build/facet.dir" ] || "$HERE/scripts/build.sh" >&2 || exit 70
 CRUSH_RUN="${CRUSH_RUN:-crush-run}"
-# facet is imported: FACET_DIR= overrides the directory recorded by scripts/build.sh
+# facet and diff are imported: the *_DIR vars override what scripts/build.sh recorded
 FACET_DIR="${FACET_DIR:-$(cat "$HERE/build/facet.dir")}"
+DIFF_DIR="${DIFF_DIR:-$(cat "$HERE/build/diff.dir")}"
 ERR="$(mktemp)"
 trap 'rm -f "$ERR"' EXIT
-POLISH_CWD="$PWD" timeout "${POLISH_TIMEOUT:-600}" "$CRUSH_RUN" run -L "$FACET_DIR" --fs --fs-root / --env \
+POLISH_CWD="$PWD" timeout "${POLISH_TIMEOUT:-600}" "$CRUSH_RUN" run -L "$FACET_DIR" -L "$DIFF_DIR" --fs --fs-root / --env \
     --max-steps "${POLISH_MAX_STEPS:-4000000000}" \
     "$HERE/src/main.crush" -- "$@" < /dev/null 2> "$ERR"
 rc=$?
